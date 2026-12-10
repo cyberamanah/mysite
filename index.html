@@ -1,18 +1,82 @@
 <!DOCTYPE html>
-<html>
+<html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Test</title>
-  <style>
-    body { margin: 0; height: 100vh; background: #000;
-           display: flex; justify-content: center; align-items: center; }
-    button { padding: 15px 30px; font-size: 20px; border: 0; border-radius: 8px; }
-    img { max-width: 100%; max-height: 100%; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আমার ছবি</title>
+<style>
+  :root { --bg:#10243e; --card:#fff; --text:#fff; --ink:#10243e; --accent:#ffc857; }
+  body.light { --bg:#e8f0f8; --card:#10243e; --text:#10243e; --ink:#fff; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+         font-family:"Noto Sans Bengali",system-ui,sans-serif; text-align:center; padding:20px; }
+  main { max-width:460px; margin:auto; }
+  h1 { margin:24px 0 4px; }
+  button, a.btn { font:inherit; font-size:16px; border:0; border-radius:12px; padding:13px;
+         background:var(--card); color:var(--ink); cursor:pointer; text-decoration:none; }
+  #open { width:100%; margin:40px 0; background:var(--accent); color:#10243e; font-size:20px; font-weight:700; }
+  figure { margin:20px 0; background:#fff; padding:10px; border-radius:16px; animation:show .6s; }
+  img { width:100%; display:block; border-radius:10px; cursor:zoom-in; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #full { position:fixed; inset:0; background:#000; display:flex; align-items:center; cursor:zoom-out; }
+  #msg { min-height:24px; color:var(--accent); }
+  body.light #msg { color:#8a5a00; }
+  @keyframes show { from { opacity:0; transform:scale(.92); } }
+  @media (prefers-reduced-motion:reduce) { figure { animation:none; } }
+</style>
 </head>
 <body>
-  <button onclick="this.hidden = true; document.getElementById('pic').hidden = false;">See Photo</button>
-  <img id="pic" src="photo.jpg" alt="ছবি" hidden>
+<main>
+  <h1 id="hello">স্বাগতম</h1>
+  <p id="date"></p>
+  <button id="open">ছবি দেখুন</button>
+
+  <div id="content" hidden>
+    <figure><img id="pic" src="photo.jpg" alt="ছবি"></figure>
+    <div class="grid">
+      <button id="like">🤍 পছন্দ</button>
+      <button id="share">📤 শেয়ার</button>
+      <button id="copy">🔗 লিংক কপি</button>
+      <a class="btn" href="photo.jpg" download="photo.jpg">⬇️ ডাউনলোড</a>
+      <button id="theme">🌓 থিম বদলান</button>
+      <button id="close">✖ ছবি লুকান</button>
+    </div>
+  </div>
+  <p id="msg" role="status"></p>
+</main>
+<div id="full" hidden><img src="photo.jpg" alt="বড় ছবি"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const say = text => { $('msg').textContent = text; setTimeout(() => $('msg').textContent = '', 2500); };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  const hour = new Date().getHours();
+  $('hello').textContent = hour < 12 ? 'শুভ সকাল' : hour < 17 ? 'শুভ অপরাহ্ন' : 'শুভ সন্ধ্যা';
+  $('date').textContent = new Date().toLocaleDateString('bn-BD', { dateStyle: 'full' });
+
+  const toggle = show => { $('content').hidden = !show; $('open').hidden = show; };
+  $('open').onclick = () => toggle(true);
+  $('close').onclick = () => toggle(false);
+
+  const paintLike = () => $('like').textContent = load('liked') === '1' ? '❤️ পছন্দ হয়েছে' : '🤍 পছন্দ';
+  $('like').onclick = () => { save('liked', load('liked') === '1' ? '0' : '1'); paintLike(); };
+  paintLike();
+
+  const copy = () => navigator.clipboard.writeText(location.href)
+    .then(() => say('লিংক কপি হয়েছে'), () => say('কপি হয়নি, উপরের ঠিকানা থেকে কপি করুন'));
+  $('copy').onclick = copy;
+  $('share').onclick = () => navigator.share
+    ? navigator.share({ title: document.title, url: location.href }).catch(() => {})
+    : copy();
+
+  if (load('theme') === 'light') document.body.classList.add('light');
+  $('theme').onclick = () => save('theme', document.body.classList.toggle('light') ? 'light' : 'dark');
+
+  $('pic').onclick = () => $('full').hidden = false;
+  $('full').onclick = () => $('full').hidden = true;
+</script>
 </body>
 </html>
